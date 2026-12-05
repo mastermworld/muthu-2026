@@ -6,10 +6,14 @@ import {
   getTaluks,
   getVillages,
   searchLocationsByQuery,
-  getHierarchy
+  getHierarchy,
+  getLocationNames
 } from '../controllers/location.controller';
 
 const router = Router();
+
+// Resolve stored slugs to English/Tamil display names
+router.get('/locations/translate', getLocationNames);
 
 // Get all countries
 router.get('/locations/countries', getAllCountries);

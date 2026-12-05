@@ -3,6 +3,7 @@ import templates, { TemplateKey } from './IDCardTemplates';
 
 interface Member {
   id: number;
+  memberCode: string;
   profilePicture?: string;
   fullName: string;
   gender: string;

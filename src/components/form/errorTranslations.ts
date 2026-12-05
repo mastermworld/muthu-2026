@@ -6,6 +6,8 @@ const errorMap: Record<string, string> = {
   // Generic select
   "You must select an option":
     "நீங்கள் ஒரு விருப்பத்தை தேர்ந்தெடுக்க வேண்டும்.",
+  "Please select a valid option":
+    "சரியான விருப்பத்தை தேர்ந்தெடுக்கவும்.",
 
   // Full name
   "Full name must be at least 2 characters":

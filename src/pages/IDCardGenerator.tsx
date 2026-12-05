@@ -8,12 +8,14 @@ import {
   ChevronLeft, ChevronRight, RefreshCw, AlertCircle, User
 } from 'lucide-react';
 import IDCardPreview from '../components/IDCardPreview';
+import ScaledCard from '../components/ScaledCard';
 import { API_URL } from '../config/api';
 import templates from '../components/IDCardTemplates';
 import { useLanguage } from '../components/layout/Navbar';
 
 interface Member {
   id: number;
+  memberCode: string;
   profilePicture?: string;
   fullName: string;
   gender: string;
@@ -90,7 +92,7 @@ const IDCardGenerator: React.FC = () => {
     const matchesSearch = member.fullName.toLowerCase().includes(searchLower) ||
                          member.mobile.includes(searchTerm) ||
                          member.email.toLowerCase().includes(searchLower) ||
-                         String(member.id).includes(searchTerm);
+                         (member.memberCode || '').includes(searchTerm.toUpperCase().replace(/[\s-]/g, ''));
     const matchesDistrict = !filterDistrict || member.district === filterDistrict;
     const matchesJobType = !filterJobType || member.jobType === filterJobType;
     
@@ -153,6 +155,7 @@ const IDCardGenerator: React.FC = () => {
       );
 
       await new Promise(res => setTimeout(res, 500)); // Wait for render
+      await document.fonts.ready;
 
       const canvas = await html2canvas(cardContainer, {
         scale: 4,
@@ -216,6 +219,7 @@ const IDCardGenerator: React.FC = () => {
         
         // Wait for render
         await new Promise(res => setTimeout(res, 500));
+        await document.fonts.ready;
 
         const canvas = await html2canvas(cardContainer, {
           scale: 4,
@@ -425,14 +429,12 @@ const IDCardGenerator: React.FC = () => {
                         <p className="text-sm text-gray-500">{member.jobType}</p>
                     </div>
                     </div>
-                    <div className="mt-4 flex justify-center">
-                      <div className="transform scale-75 origin-center">
-                        <IDCardPreview 
-                          member={member}
-                          template={template as any}
-                        />
-                      </div>
-                      </div>
+                    <ScaledCard className="mt-4">
+                      <IDCardPreview
+                        member={member}
+                        template={template as any}
+                      />
+                    </ScaledCard>
                     <div className="mt-4 pt-4 border-t border-gray-200 flex items-center justify-between">
                       <button onClick={() => downloadSingle(member)} className="text-sm font-medium text-indigo-600 hover:text-indigo-900">
                         <Download className="inline -mt-1 mr-1 h-4 w-4" />
@@ -494,10 +496,12 @@ const IDCardGenerator: React.FC = () => {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="w-64">
-                               <IDCardPreview 
-                                 member={member} 
-                                 template={template as any}
-                               />
+                              <ScaledCard>
+                                <IDCardPreview
+                                  member={member}
+                                  template={template as any}
+                                />
+                              </ScaledCard>
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">

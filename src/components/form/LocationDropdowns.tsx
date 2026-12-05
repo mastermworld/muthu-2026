@@ -57,15 +57,23 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
   const [filteredOptions, setFilteredOptions] = useState<LocationOption[]>(options);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { language } = useLanguage();
+  const isTamil = language === 'tamil';
+
+  // Display only — the stored value is always option.value (English slug).
+  const displayName = (option: LocationOption) =>
+    isTamil && option.labelTa ? option.labelTa : option.label;
 
   // Update filtered options when options or search query changes
   useEffect(() => {
-    if (!searchQuery.trim()) {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) {
       setFilteredOptions(options);
     } else {
       const filtered = options.filter(option =>
-        option.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        option.name.toLowerCase().includes(searchQuery.toLowerCase())
+        option.label.toLowerCase().includes(q) ||
+        option.name.toLowerCase().includes(q) ||
+        (option.labelTa?.includes(searchQuery.trim()) ?? false)
       );
       setFilteredOptions(filtered);
     }
@@ -88,7 +96,7 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
   const getDisplayText = () => {
     if (!value) return '';
     const selectedOption = options.find(option => option.value === value);
-    return selectedOption ? selectedOption.label : value;
+    return selectedOption ? displayName(selectedOption) : value;
   };
 
   const handleSelect = (option: LocationOption) => {
@@ -134,7 +142,7 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
           `}
         >
           <span className={value ? 'text-gray-900' : 'text-gray-500'}>
-            {loading ? 'Loading...' : (getDisplayText() || placeholder)}
+            {loading ? (isTamil ? 'ஏற்றுகிறது...' : 'Loading...') : (getDisplayText() || placeholder)}
           </span>
           <div className="flex items-center space-x-2">
             {value && !disabled && !loading && (
@@ -163,7 +171,7 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={`Search ${label.toLowerCase()}...`}
+                  placeholder={isTamil ? `${label} தேடுக...` : `Search ${label.toLowerCase()}...`}
                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                 />
               </div>
@@ -184,15 +192,19 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
                       }
                     `}
                   >
-                    <div className="font-medium">{option.label}</div>
-                    {option.label !== option.name && (
+                    <div className={`font-medium ${isTamil ? 'leading-relaxed' : ''}`}>{displayName(option)}</div>
+                    {displayName(option) !== option.label ? (
+                      <div className="text-sm text-gray-500">{option.label}</div>
+                    ) : option.label !== option.name && (
                       <div className="text-sm text-gray-500">{option.name}</div>
                     )}
                   </div>
                 ))
               ) : (
                 <div className="px-4 py-8 text-center text-gray-500">
-                  {searchQuery ? `No ${label.toLowerCase()} found matching "${searchQuery}"` : `No ${label.toLowerCase()} available`}
+                  {isTamil
+                    ? (searchQuery ? `"${searchQuery}" உடன் பொருந்தும் ${label} இல்லை` : `${label} எதுவும் இல்லை`)
+                    : (searchQuery ? `No ${label.toLowerCase()} found matching "${searchQuery}"` : `No ${label.toLowerCase()} available`)}
                 </div>
               )}
             </div>

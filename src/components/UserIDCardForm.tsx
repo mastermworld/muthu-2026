@@ -8,12 +8,15 @@ import {
   Calendar, Briefcase, Hash
 } from 'lucide-react';
 import GoldenTemplate from './GoldenTemplate';
+import ScaledCard from './ScaledCard';
 import templates from './IDCardTemplates';
 import html2canvas from 'html2canvas';
 import { useLanguage } from './layout/Navbar';
+import { formatMemberCode } from '../utils/memberCode';
 
 interface Member {
   id: number;
+  memberCode: string;
   profilePicture?: string;
   fullName: string;
   gender: string;
@@ -44,7 +47,6 @@ const UserIDCardForm: React.FC = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-
   // Set the template to the new "Golden" template
   const template = templates.mutharaiyar;
 
@@ -108,10 +110,20 @@ const UserIDCardForm: React.FC = () => {
 
     try {
       setIsGenerating(true);
+      // Tamil glyphs come from a web font; capturing before it loads draws a fallback font.
+      await document.fonts.ready;
       const canvas = await html2canvas(cardElement, {
         scale: 3, // Higher scale for better quality
         useCORS: true,
         backgroundColor: null, // Use the actual background
+        // Export at full size even when the on-screen preview is shrunk to fit a phone.
+        onclone: (doc) => {
+          const scaled = doc.querySelector<HTMLElement>('[data-card-scale]');
+          if (scaled) {
+            scaled.style.transform = 'none';
+            scaled.style.marginLeft = '0';
+          }
+        },
       });
 
       const link = document.createElement('a');
@@ -172,7 +184,7 @@ const UserIDCardForm: React.FC = () => {
                         const validation = validateSearchQuery(e.target.value);
                         if (validation) setSearchError(validation);
                       }}
-                      placeholder={t('Enter User ID, email, or phone number...', 'பயனர் ஐடி, மின்னஞ்சல், அல்லது தொலைபேசி எண்...')}
+                      placeholder={t('Enter Member ID (e.g. K7M-4QX9), email, or phone number...', 'உறுப்பினர் ஐடி (எ.கா. K7M-4QX9), மின்னஞ்சல், அல்லது தொலைபேசி எண்...')}
                       className="w-full pl-12 pr-4 py-4 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-lg font-medium bg-gray-50 hover:bg-white"
                       disabled={searchMemberMutation.isPending}
                     />
@@ -221,7 +233,7 @@ const UserIDCardForm: React.FC = () => {
                   <button
                     type="submit"
                     disabled={searchMemberMutation.isPending || !searchQuery.trim()}
-                    className="w-full bg-gradient-to-r from-orange-500 to-red-500 text-white py-4 px-6 rounded-2xl font-bold text-lg transition-all duration-200 hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl"
+                    className="w-full bg-gradient-to-r from-orange-500 to-red-500 text-white py-4 px-6 rounded-2xl font-bold text-lg transition-all duration-200 hover:from-orange-600 hover:to-red-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl"
                   >
                     {searchMemberMutation.isPending ? (
                       <>
@@ -264,7 +276,7 @@ const UserIDCardForm: React.FC = () => {
                       <div className="space-y-3">
                         <div className="flex items-center space-x-2">
                           <Hash className="w-4 h-4 text-gray-500" />
-                          <span className="text-gray-700 font-mono">MC-{String(foundMember.id).padStart(6, '0')}</span>
+                          <span className="text-gray-700 font-mono">{formatMemberCode(foundMember.memberCode)}</span>
                         </div>
                         <div className="flex items-center space-x-2">
                           <Briefcase className="w-4 h-4 text-gray-500" />
@@ -281,7 +293,7 @@ const UserIDCardForm: React.FC = () => {
                       <button
                         onClick={downloadIDCard}
                         disabled={isGenerating}
-                        className="flex-1 bg-gradient-to-r from-green-600 to-blue-600 text-white py-3 px-6 rounded-xl font-bold transition-all duration-200 hover:from-green-700 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl"
+                        className="flex-1 bg-gradient-to-r from-orange-500 to-red-500 text-white py-3 px-6 rounded-xl font-bold transition-all duration-200 hover:from-orange-600 hover:to-red-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl"
                       >
                         {isGenerating ? (
                           <>
@@ -318,17 +330,19 @@ const UserIDCardForm: React.FC = () => {
               <div className="p-8">
                 {foundMember && showPreview ? (
                   <div className="space-y-6">
-                    <div ref={cardRef} className="flex justify-center">
-                       <GoldenTemplate 
-                         member={foundMember}
-                         template={template}
-                       />
-                    </div>
+                    <ScaledCard>
+                      <div ref={cardRef}>
+                        <GoldenTemplate
+                          member={foundMember}
+                          template={template}
+                        />
+                      </div>
+                    </ScaledCard>
                     <div className="text-center space-y-4">
                       <button
                         onClick={downloadIDCard}
                         disabled={isGenerating}
-                        className="flex-1 bg-gradient-to-r from-green-600 to-blue-600 text-white py-3 px-6 rounded-xl font-bold transition-all duration-200 hover:from-green-700 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl"
+                        className="flex-1 bg-gradient-to-r from-orange-500 to-red-500 text-white py-3 px-6 rounded-xl font-bold transition-all duration-200 hover:from-orange-600 hover:to-red-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl"
                       >
                         {isGenerating ? (
                           <>

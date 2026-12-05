@@ -1,4 +1,4 @@
-import React, { useState, createContext, useContext } from "react";
+import React, { useState, useEffect, createContext, useContext } from "react";
 import { Link, NavLink } from "react-router-dom";
 import {
   Menu, X, BarChart3, FileText, Sparkles, HelpCircle,
@@ -22,6 +22,9 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [language, setLanguage] = useState<"english" | "tamil">("tamil");
+  useEffect(() => {
+    document.documentElement.lang = language === "tamil" ? "ta" : "en";
+  }, [language]);
   return (
     <LanguageContext.Provider value={{ language, setLanguage }}>
       {children}

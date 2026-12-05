@@ -16,6 +16,35 @@ const SQL_INJECTION =
 const noSql = (v: string) => !SQL_INJECTION.test(v);
 const SQL_MSG = 'Input contains invalid characters.';
 
+// ── Allowed option values (must match the frontend dropdowns) ─────────────────
+const MOTHER_TONGUES = ['tamil', 'telugu', 'kannada', 'malayalam', 'hindi', 'marathi'] as const;
+
+const SUB_CASTES = [
+  'muthuraja',
+  'mutharaiyar',
+  'ambalakkarar',
+  'servai',
+  'thalaiyari',
+  'poosari',
+  'valuvadithevar',
+  'valaiyar',
+  'araiyar',
+  'ambalam',
+  'vanniyakula-muthuraja',
+  'palayakkarar-naicker',
+  'gavara-naidu',
+  'muthiriya-naicker',
+  'kavalkarar',
+  'muthuraja-naidu',
+  'palayakkara-naidu',
+  'mudiraj',
+  'muthiriya-rao',
+  'urali-gounder',
+  'vettuva-gounder',
+  'muthiriya-pillai',
+  'muthiriya-moopar-moopanar',
+] as const;
+
 // ── Schema ────────────────────────────────────────────────────────────────────
 export const surveySchema = z.object({
   body: z.object({
@@ -44,6 +73,16 @@ export const surveySchema = z.object({
     // ── Select fields ────────────────────────────────────────────────────────
     gender: z.string({ required_error: 'Gender is required' }),
     maritalStatus: z.string({ required_error: 'Marital status is required' }),
+    motherTongue: z.enum(MOTHER_TONGUES, {
+      errorMap: (issue, ctx) => ({
+        message: ctx.data === undefined ? 'Mother tongue is required' : 'Please select a valid mother tongue',
+      }),
+    }),
+    subCaste: z.enum(SUB_CASTES, {
+      errorMap: (issue, ctx) => ({
+        message: ctx.data === undefined ? 'Sub caste is required' : 'Please select a valid sub caste',
+      }),
+    }),
     country: z.string({ required_error: 'Country is required' }),
     state: z.string({ required_error: 'State is required' }),
     education: z.string({ required_error: 'Education is required' }),

@@ -21,6 +21,7 @@ import ImageUpload from "../components/form/ImageUpload";
 import LocationDropdowns from "../components/form/LocationDropdowns";
 import { translateError } from "../components/form/errorTranslations";
 import { useLanguage } from "../components/layout/Navbar";
+import { formatMemberCode } from "../utils/memberCode";
 import { API_URL } from "../config/api";
 
 // ─── Translations ────────────────────────────────────────────────────────────
@@ -40,6 +41,8 @@ const translations: Translations = {
   birthdate: { english: "Date of Birth", tamil: "பிறந்த தேதி" },
   maritalStatus: { english: "Marital Status", tamil: "திருமண நிலை" },
   bloodGroup: { english: "Blood Group", tamil: "இரத்த வகை" },
+  motherTongue: { english: "Mother Tongue", tamil: "தாய்மொழி" },
+  subCaste: { english: "Sub Caste", tamil: "உட்பிரிவு" },
   address: { english: "Address", tamil: "முகவரி" },
   education: { english: "Education Level", tamil: "கல்வித் தகுதி" },
   jobType: { english: "Job Type", tamil: "வேலை வகை" },
@@ -131,6 +134,14 @@ const surveySchema = z.object({
 
   maritalStatus: z.string().min(1, "You must select an option"),
   bloodGroup: z.string().optional(),
+  motherTongue: z
+    .string()
+    .min(1, "You must select an option")
+    .refine((v) => motherTongueValues.includes(v), "Please select a valid option"),
+  subCaste: z
+    .string()
+    .min(1, "You must select an option")
+    .refine((v) => subCasteValues.includes(v), "Please select a valid option"),
 
   // ── Current Address ───────────────────────────────────────────────────────
   country: z.string().min(1, "You must select an option"),
@@ -255,6 +266,44 @@ const genderOptions = [
   { value: "female", english: "Female", tamil: "பெண்" },
   { value: "transgender", english: "Transgender", tamil: "திருநங்கை" },
 ];
+
+const motherTongueOptions = [
+  { value: "tamil", english: "Tamil", tamil: "தமிழ்" },
+  { value: "telugu", english: "Telugu", tamil: "தெலுங்கு" },
+  { value: "kannada", english: "Kannada", tamil: "கன்னடம்" },
+  { value: "malayalam", english: "Malayalam", tamil: "மலையாளம்" },
+  { value: "hindi", english: "Hindi", tamil: "இந்தி" },
+  { value: "marathi", english: "Marathi", tamil: "மராத்தி" },
+];
+
+const subCasteOptions = [
+  { value: "muthuraja", english: "Muthuraja", tamil: "முத்துராஜா" },
+  { value: "mutharaiyar", english: "Mutharaiyar", tamil: "முத்தரையர்" },
+  { value: "ambalakkarar", english: "Ambalakkarar", tamil: "அம்பலக்காரர்" },
+  { value: "servai", english: "Servai", tamil: "சேர்வை" },
+  { value: "thalaiyari", english: "Thalaiyari", tamil: "தலையாரி" },
+  { value: "poosari", english: "Poosari", tamil: "பூசாரி" },
+  { value: "valuvadithevar", english: "Valuvadithevar", tamil: "வழுவாடிதேவர்" },
+  { value: "valaiyar", english: "Valaiyar", tamil: "வலையர்" },
+  { value: "araiyar", english: "Araiyar", tamil: "அரையர்" },
+  { value: "ambalam", english: "Ambalam", tamil: "அம்பலம்" },
+  { value: "vanniyakula-muthuraja", english: "Vanniyakula Muthuraja", tamil: "வன்னியகுல முத்துராஜா" },
+  { value: "palayakkarar-naicker", english: "Palayakkarar - Naicker", tamil: "பாளையக்காரர் - நாயக்கர்" },
+  { value: "gavara-naidu", english: "Gavara / Naidu", tamil: "கவரா / நாயுடு" },
+  { value: "muthiriya-naicker", english: "Muthiriya Naicker", tamil: "முத்திரிய நாயக்கர்" },
+  { value: "kavalkarar", english: "Kavalkarar", tamil: "காவல்காரர்" },
+  { value: "muthuraja-naidu", english: "Muthuraja Naidu", tamil: "முத்துராஜ நாயுடு" },
+  { value: "palayakkara-naidu", english: "Palayakkara Naidu", tamil: "பாளையக்கார நாயுடு" },
+  { value: "mudiraj", english: "Mudiraj", tamil: "முதிராஜ்" },
+  { value: "muthiriya-rao", english: "Muthiriya Rao", tamil: "முத்திரிய ராவ்" },
+  { value: "urali-gounder", english: "Urali Gounder", tamil: "ஊராளி கவுண்டர்" },
+  { value: "vettuva-gounder", english: "Vettuva Gounder", tamil: "வேட்டுவ கவுண்டர்" },
+  { value: "muthiriya-pillai", english: "Muthiriya Pillai", tamil: "முத்திரிய பிள்ளை" },
+  { value: "muthiriya-moopar-moopanar", english: "Muthiriya Moopar / Moopanar", tamil: "முத்திரிய மூப்பர் / மூப்பனார்" },
+];
+
+const motherTongueValues = motherTongueOptions.map((o) => o.value);
+const subCasteValues = subCasteOptions.map((o) => o.value);
 
 const bloodGroupOptions = [
   { value: "A+", english: "A+", tamil: "A+" },
@@ -460,9 +509,11 @@ function SectionHeader({
 function SubmissionSuccessPopup({
   onClose,
   language,
+  memberCode,
 }: {
   onClose: () => void;
   language: string;
+  memberCode: string | null;
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="success-popup-title">
@@ -492,6 +543,21 @@ function SubmissionSuccessPopup({
 
         {/* Body */}
         <div className="px-6 py-5 text-center">
+          {memberCode && (
+            <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+              <p className="text-xs font-medium uppercase tracking-wide text-emerald-700">
+                {language === "tamil" ? "உங்கள் உறுப்பினர் ஐடி" : "Your Member ID"}
+              </p>
+              <p className="mt-1 font-mono text-2xl font-bold tracking-widest text-neutral-900">
+                {formatMemberCode(memberCode)}
+              </p>
+              <p className="mt-1 text-xs text-neutral-500">
+                {language === "tamil"
+                  ? "உங்கள் அடையாள அட்டையைப் பெற இதைக் குறித்துக்கொள்ளுங்கள்."
+                  : "Note this down to find your ID card later."}
+              </p>
+            </div>
+          )}
           <p className="text-neutral-600 text-sm">
             {language === "tamil"
               ? "நன்றி! முத்தரையர் சமூக பதிவில் உங்கள் பங்களிப்பு மதிப்புமிக்கது."
@@ -588,6 +654,7 @@ export default function SurveyForm() {
 
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [submittedMemberCode, setSubmittedMemberCode] = useState<string | null>(null);
   const [showErrorPopup, setShowErrorPopup] = useState(false);
   const [popupErrors, setPopupErrors] = useState<Record<string, string>>({});
 
@@ -608,6 +675,7 @@ export default function SurveyForm() {
       altMobileAreaCode: "+91", altMobile: "",
       email: "", birthdate: "",
       maritalStatus: "", bloodGroup: "",
+      motherTongue: "", subCaste: "",
       country: "india", state: "tamilnadu",
       district: "", taluk: "", village: "", postalCode: "", address: "",
       nativeCountry: "india", nativeState: "tamilnadu",
@@ -715,7 +783,8 @@ export default function SurveyForm() {
       }
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (body) => {
+      setSubmittedMemberCode(body?.data?.memberCode ?? null);
       setShowSuccessPopup(true);
       reset();
       setLocationData({ country: "india", state: "tamilnadu", district: "", taluk: "", village: "" });
@@ -749,6 +818,8 @@ export default function SurveyForm() {
       email: isT ? "மின்னஞ்சல்" : "Email Address",
       birthdate: isT ? "பிறந்த தேதி" : "Date of Birth",
       maritalStatus: isT ? "திருமண நிலை" : "Marital Status",
+      motherTongue: isT ? "தாய்மொழி" : "Mother Tongue",
+      subCaste: isT ? "உட்பிரிவு" : "Sub Caste",
       country: isT ? "தற்போதைய நாடு" : "Current Country",
       state: isT ? "தற்போதைய மாநிலம்" : "Current State",
       address: isT ? "தற்போதைய முகவரி" : "Current Address",
@@ -777,7 +848,7 @@ export default function SurveyForm() {
     // Field order must match DOM order so we scroll to the topmost error
     const fieldOrder: (keyof typeof errs)[] = [
       "profilePicture",
-      "fullName", "gender", "fatherName", "motherName", "birthdate", "maritalStatus", "bloodGroup",
+      "fullName", "gender", "fatherName", "motherName", "birthdate", "maritalStatus", "motherTongue", "subCaste", "bloodGroup",
       "mobileAreaCode", "mobile", "altMobile", "email",
       "country", "state", "postalCode", "address",
       "nativeCountry", "nativeState", "nativePostalCode", "nativeAddress",
@@ -828,6 +899,7 @@ export default function SurveyForm() {
         <SubmissionSuccessPopup
           onClose={() => setShowSuccessPopup(false)}
           language={language}
+          memberCode={submittedMemberCode}
         />
       )}
       {showErrorPopup && (
@@ -842,7 +914,7 @@ export default function SurveyForm() {
         {/* ── Intro Banner ─────────────────────────────────────────────── */}
         <div className="bg-gradient-to-r from-primary-600 via-secondary-500 to-accent-500 text-white py-10 px-4 text-center">
 
-          <div className="max-w-2xl mx-auto space-y-2 text-white/90 text-sm sm:text-base">
+          <div className="max-w-2xl mx-auto space-y-2 text-white text-sm sm:text-base [text-shadow:0_1px_3px_rgba(74,14,8,0.55)]">
             {language === 'tamil' ? (
               <>
                 <p className="font-bold text-base sm:text-lg">மக்கள் தொகை கணக்கெடுப்பினால் ஏற்படும் நன்மைகள்?</p>
@@ -965,6 +1037,28 @@ export default function SurveyForm() {
                   language={language}
                 />
 
+                <SelectField
+                  label={t("motherTongue")}
+                  name="motherTongue"
+                  register={register}
+                  error={errors.motherTongue}
+                  options={toOptions(motherTongueOptions)}
+                  placeholder={language === "tamil" ? "தாய்மொழி தேர்ந்தெடுக்கவும்" : "Select mother tongue"}
+                  onKeyDown={handleKeyDown}
+                  language={language}
+                />
+
+                <SelectField
+                  label={t("subCaste")}
+                  name="subCaste"
+                  register={register}
+                  error={errors.subCaste}
+                  options={toOptions(subCasteOptions)}
+                  placeholder={language === "tamil" ? "உட்பிரிவு தேர்ந்தெடுக்கவும்" : "Select sub caste"}
+                  onKeyDown={handleKeyDown}
+                  language={language}
+                />
+
                 <InputField
                   label={language === "tamil" ? "பரிந்துரைத்தவர் (விரும்பினால்)" : "Referrer (Optional)"}
                   name="referrer"
@@ -995,7 +1089,7 @@ export default function SurveyForm() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
 
                 {/* Mobile & WhatsApp with country code */}
-                <div className="w-full">
+                <div className="w-full min-w-0">
                   <label htmlFor="mobile" className="block text-neutral-700 font-semibold mb-2 text-sm">
                     {t("mobile")} <span className="text-red-500">*</span>
                   </label>
@@ -1021,7 +1115,7 @@ export default function SurveyForm() {
                       onChange={handleMobileChange}
                       placeholder={language === "tamil" ? "மொபைல் & வாட்ஸ்அப் எண்" : "Mobile & WhatsApp number"}
                       onKeyDown={handleKeyDown}
-                      className={`flex-1 px-4 py-3 bg-white border rounded-lg text-neutral-800 font-medium placeholder:text-neutral-400 focus:outline-none focus:ring-2 transition-all ${errors.mobile
+                      className={`flex-1 min-w-0 px-4 py-3 bg-white border rounded-lg text-neutral-800 font-medium placeholder:text-neutral-400 focus:outline-none focus:ring-2 transition-all ${errors.mobile
                         ? "border-red-300 focus:ring-red-200"
                         : "border-neutral-300 focus:border-primary-400 focus:ring-primary-500/20"
                         }`}
@@ -1036,7 +1130,7 @@ export default function SurveyForm() {
                 </div>
 
                 {/* Alternative Mobile (optional) */}
-                <div className="w-full">
+                <div className="w-full min-w-0">
                   <label htmlFor="altMobile" className="block text-neutral-700 font-semibold mb-2 text-sm">
                     {t("altMobile")} <span className="text-neutral-400 text-xs font-normal">({language === "tamil" ? "விரும்பினால்" : "optional"})</span>
                   </label>
@@ -1059,7 +1153,7 @@ export default function SurveyForm() {
                       onChange={handleAltMobileChange}
                       placeholder={language === "tamil" ? "மாற்று மொபைல் எண்" : "Alternative number"}
                       onKeyDown={handleKeyDown}
-                      className={`flex-1 px-4 py-3 bg-white border rounded-lg text-neutral-800 font-medium placeholder:text-neutral-400 focus:outline-none focus:ring-2 transition-all ${errors.altMobile
+                      className={`flex-1 min-w-0 px-4 py-3 bg-white border rounded-lg text-neutral-800 font-medium placeholder:text-neutral-400 focus:outline-none focus:ring-2 transition-all ${errors.altMobile
                         ? "border-red-300 focus:ring-red-200"
                         : "border-neutral-300 focus:border-primary-400 focus:ring-primary-500/20"
                         }`}

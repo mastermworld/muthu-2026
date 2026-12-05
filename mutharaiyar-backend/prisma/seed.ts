@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { faker } from '@faker-js/faker';
+import { generateMemberCode } from '../src/utils/memberCode';
 
 const prisma = new PrismaClient();
 
@@ -133,6 +134,7 @@ async function main() {
 
     await prisma.survey.create({
       data: {
+        memberCode: generateMemberCode(),
         profilePicture: generateProfilePicture(gender),
         fullName: `${first} ${last}`,
         gender,

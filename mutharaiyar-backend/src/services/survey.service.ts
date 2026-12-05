@@ -1,7 +1,15 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
+import { generateMemberCode, isMemberCode, normalizeMemberCode } from '../utils/memberCode';
 
 const prisma = new PrismaClient();
 // postalCode support added
+
+const MEMBER_CODE_ATTEMPTS = 5;
+
+const isMemberCodeClash = (err: unknown) =>
+  err instanceof Prisma.PrismaClientKnownRequestError &&
+  err.code === 'P2002' &&
+  String((err.meta as { target?: unknown } | undefined)?.target ?? '').includes('memberCode');
 
 
 export const findSurveyByMobileOrEmail = async (mobile: string, email: string, altMobile?: string) => {
@@ -14,7 +22,15 @@ export const findSurveyByMobileOrEmail = async (mobile: string, email: string, a
 };
 
 export const createSurvey = async (surveyData: Record<string, unknown>) => {
-  return prisma.survey.create({ data: surveyData as any });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await prisma.survey.create({
+        data: { ...surveyData, memberCode: generateMemberCode() } as any,
+      });
+    } catch (err) {
+      if (!isMemberCodeClash(err) || attempt >= MEMBER_CODE_ATTEMPTS) throw err;
+    }
+  }
 };
 
 export const getAllSurveys = async () => {
@@ -46,11 +62,11 @@ export const getSurveysWithPagination = async (page: number = 1, limit: number =
   };
 };
 
+// Public lookup: no numeric-ID search, since sequential IDs let anyone walk through members.
 export const searchMemberByQuery = async (query: string) => {
-  const numericId = Number(query);
-  if (!isNaN(numericId) && Number.isInteger(numericId)) {
-    const byId = await prisma.survey.findUnique({ where: { id: numericId } });
-    if (byId) return byId;
+  if (isMemberCode(query)) {
+    const byCode = await prisma.survey.findUnique({ where: { memberCode: normalizeMemberCode(query) } });
+    if (byCode) return byCode;
   }
 
   const byEmail = await prisma.survey.findFirst({ where: { email: query } });
@@ -70,6 +86,7 @@ export const searchMembersByQuery = async (query: string, limit: number = 10) =>
   return prisma.survey.findMany({
     where: {
       OR: [
+        { memberCode: { contains: normalizeMemberCode(query) } },
         { fullName: { contains: query } },
         { email: { contains: query } },
         { mobile: { contains: query } },

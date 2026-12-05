@@ -7,7 +7,13 @@ export interface LocationOption {
   value: string;
   label: string;
   name: string;
+  /** Display-only Tamil name; `value` (English slug) is what gets stored. */
+  labelTa?: string;
 }
+
+export type LocationLevel = 'country' | 'state' | 'district' | 'taluk' | 'village';
+export type LocationSlugs = Partial<Record<LocationLevel, string | null>>;
+export type LocationNames = Record<LocationLevel, { en: string | null; ta: string | null }>;
 
 export interface LocationHierarchy {
   countries?: LocationOption[];
@@ -147,11 +153,40 @@ class LocationService {
     }
   }
 
+  private nameCache = new Map<string, Promise<LocationNames>>();
+
+  /**
+   * Resolve stored slugs to English/Tamil display names. Cached per location so
+   * a page full of ID cards shares one request per distinct address.
+   */
+  translateLocation(loc: LocationSlugs): Promise<LocationNames> {
+    const params = new URLSearchParams();
+    (['country', 'state', 'district', 'taluk', 'village'] as const).forEach(k => {
+      if (loc[k]) params.append(k, loc[k]!);
+    });
+    const key = params.toString();
+
+    let pending = this.nameCache.get(key);
+    if (!pending) {
+      pending = fetch(`${API_BASE_URL}/translate?${key}`)
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+          return r.json();
+        })
+        .then(body => body.data as LocationNames);
+      // Drop failures so a later render can retry.
+      pending.catch(() => this.nameCache.delete(key));
+      this.nameCache.set(key, pending);
+    }
+    return pending;
+  }
+
   /**
    * Clear all cached data
    */
   clearCache(): void {
     this.cache.clear();
+    this.nameCache.clear();
   }
 
   /**

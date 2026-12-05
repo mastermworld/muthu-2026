@@ -3,9 +3,13 @@ import { User, Phone, Mail, MapPin, Briefcase, Calendar, Globe, Building, Shield
 import { QRCodeCanvas } from 'qrcode.react';
 import GoldenTemplate from './GoldenTemplate';
 import { API_URL } from '../config/api';
+import { buildVCard } from '../utils/vcard';
+import { useLocationNames } from '../hooks/useLocationNames';
+import { formatMemberCode } from '../utils/memberCode';
 
 interface Member {
   id: number;
+  memberCode: string;
   profilePicture?: string;
   fullName: string;
   gender: string;
@@ -66,27 +70,25 @@ interface IDCardTemplateProps {
 }
 
 // ─── Location display helper ─────────────────────────────────────────────────
+// Current address only, in the selected language.
 // For India: State, District, Taluk, Village (whichever are present)
 // For other countries: Country, State/Province
-function getLocationDisplay(member: Member): string {
+function useLocationDisplay(member: Member): string {
+  const names = useLocationNames(member);
   const isIndia = (member.country || '').toLowerCase() === 'india';
-  if (isIndia) {
-    return [member.state, member.district, member.taluk, member.village]
-      .filter(Boolean)
-      .join(', ');
-  }
-  return [member.country, member.state]
-    .filter(Boolean)
+  const levels = isIndia
+    ? (['state', 'district', 'taluk', 'village'] as const)
+    : (['country', 'state'] as const);
+  return levels
+    .filter(k => member[k])
+    .map(k => names[k])
     .join(', ');
 }
 
 export const MutharaiyarTemplate: React.FC<IDCardTemplateProps> = ({ member, template, className = '' }) => {
-  const memberIdDisplay = `MUTHU-${String(member.id).padStart(6, '0')}`;
-  const qrData = JSON.stringify({
-    id: member.id,
-    name: member.fullName,
-    mobile: member.mobile,
-  });
+  const memberIdDisplay = formatMemberCode(member.memberCode);
+  const qrData = buildVCard(member);
+  const location = useLocationDisplay(member);
 
   return (
     <div className={`${className}`}>
@@ -96,7 +98,7 @@ export const MutharaiyarTemplate: React.FC<IDCardTemplateProps> = ({ member, tem
           width: '450px', 
           height: '280px',
           backgroundImage: 'url(/mutharaiyar-id-card-template.png)', // Using the new template background
-          fontFamily: `'Roboto', 'Inter', sans-serif`,
+          fontFamily: `'Roboto', 'Inter', 'Noto Sans Tamil', sans-serif`,
           color: '#333'
         }}
       >
@@ -143,7 +145,7 @@ export const MutharaiyarTemplate: React.FC<IDCardTemplateProps> = ({ member, tem
                 <Mail className="w-4 h-4 ml-2" />
               </div>
               <div className="flex items-center justify-end">
-                <span>{getLocationDisplay(member)}</span>
+                <span>{location}</span>
                 <MapPin className="w-4 h-4 ml-2" />
               </div>
             </div>
@@ -156,16 +158,10 @@ export const MutharaiyarTemplate: React.FC<IDCardTemplateProps> = ({ member, tem
 
 // Modern Minimalist Template
 export const ModernMinimalistTemplate: React.FC<IDCardTemplateProps> = ({ member, template, className = '' }) => {
-  const memberIdDisplay = String(member.id).padStart(6, '0');
-  const location = getLocationDisplay(member);
+  const memberIdDisplay = formatMemberCode(member.memberCode);
+  const location = useLocationDisplay(member);
   
-  const qrData = JSON.stringify({
-    id: member.id,
-    name: member.fullName,
-    mobile: member.mobile,
-    email: member.email,
-    org: template.organizationTitle
-  });
+  const qrData = buildVCard(member);
 
   return (
     <div className={`${className}`}>
@@ -174,7 +170,7 @@ export const ModernMinimalistTemplate: React.FC<IDCardTemplateProps> = ({ member
         style={{ 
           width: '400px', 
           height: '250px',
-          fontFamily: `'${template.fontFamily}', 'Inter', sans-serif`
+          fontFamily: `'${template.fontFamily}', 'Inter', 'Noto Sans Tamil', sans-serif`
         }}
       >
         {/* Minimalist Background */}
@@ -271,17 +267,10 @@ export const ModernMinimalistTemplate: React.FC<IDCardTemplateProps> = ({ member
 
 // Corporate Professional Template
 export const CorporateProfessionalTemplate: React.FC<IDCardTemplateProps> = ({ member, template, className = '' }) => {
-  const memberIdDisplay = `EMP-${String(member.id).padStart(6, '0')}`;
-  const location = getLocationDisplay(member);
+  const memberIdDisplay = formatMemberCode(member.memberCode);
+  const location = useLocationDisplay(member);
   
-  const qrData = JSON.stringify({
-    id: member.id,
-    name: member.fullName,
-    mobile: member.mobile,
-    email: member.email,
-    dept: member.jobType,
-    org: template.organizationTitle
-  });
+  const qrData = buildVCard(member);
 
   return (
     <div className={`${className}`}>
@@ -290,7 +279,7 @@ export const CorporateProfessionalTemplate: React.FC<IDCardTemplateProps> = ({ m
         style={{ 
           width: '400px', 
           height: '250px',
-          fontFamily: `'${template.fontFamily}', 'Arial', sans-serif`
+          fontFamily: `'${template.fontFamily}', 'Arial', 'Noto Sans Tamil', sans-serif`
         }}
       >
         {/* Corporate Header */}
@@ -418,16 +407,10 @@ export const CorporateProfessionalTemplate: React.FC<IDCardTemplateProps> = ({ m
 
 // Creative Gradient Template
 export const CreativeGradientTemplate: React.FC<IDCardTemplateProps> = ({ member, template, className = '' }) => {
-  const memberIdDisplay = String(member.id).padStart(8, '0');
+  const memberIdDisplay = formatMemberCode(member.memberCode);
   const initials = member.fullName.split(' ').map(n => n[0]).join('').toUpperCase();
   
-  const qrData = JSON.stringify({
-    id: member.id,
-    name: member.fullName,
-    contact: member.mobile,
-    email: member.email,
-    role: member.jobType
-  });
+  const qrData = buildVCard(member);
 
   return (
     <div className={`${className}`}>
@@ -436,7 +419,7 @@ export const CreativeGradientTemplate: React.FC<IDCardTemplateProps> = ({ member
         style={{ 
           width: '400px', 
           height: '250px',
-          fontFamily: `'${template.fontFamily}', 'Poppins', sans-serif`,
+          fontFamily: `'${template.fontFamily}', 'Poppins', 'Noto Sans Tamil', sans-serif`,
           background: `linear-gradient(135deg, ${template.primaryColor} 0%, ${template.secondaryColor} 50%, ${template.accentColor} 100%)`
         }}
       >
@@ -518,16 +501,10 @@ export const CreativeGradientTemplate: React.FC<IDCardTemplateProps> = ({ member
 
 // Classic Elegant Template
 export const ClassicElegantTemplate: React.FC<IDCardTemplateProps> = ({ member, template, className = '' }) => {
-  const memberIdDisplay = `M${String(member.id).padStart(6, '0')}`;
-  const location = getLocationDisplay(member);
+  const memberIdDisplay = formatMemberCode(member.memberCode);
+  const location = useLocationDisplay(member);
   
-  const qrData = JSON.stringify({
-    id: member.id,
-    name: member.fullName,
-    mobile: member.mobile,
-    email: member.email,
-    location: location
-  });
+  const qrData = buildVCard(member);
 
   return (
     <div className={`${className}`}>
@@ -536,7 +513,7 @@ export const ClassicElegantTemplate: React.FC<IDCardTemplateProps> = ({ member, 
         style={{ 
           width: '400px', 
           height: '250px',
-          fontFamily: `'${template.fontFamily}', 'Georgia', serif`
+          fontFamily: `'${template.fontFamily}', 'Georgia', 'Noto Serif Tamil', serif`
         }}
       >
         {/* Classic Border */}
@@ -631,16 +608,10 @@ export const ClassicElegantTemplate: React.FC<IDCardTemplateProps> = ({ member, 
 
 // Vertical Modern Template
 export const VerticalModernTemplate: React.FC<IDCardTemplateProps> = ({ member, template, className = '' }) => {
-  const memberIdDisplay = String(member.id).padStart(6, '0');
-  const location = getLocationDisplay(member);
+  const memberIdDisplay = formatMemberCode(member.memberCode);
+  const location = useLocationDisplay(member);
   
-  const qrData = JSON.stringify({
-    id: member.id,
-    name: member.fullName,
-    mobile: member.mobile,
-    email: member.email,
-    org: template.organizationTitle
-  });
+  const qrData = buildVCard(member);
 
   return (
     <div className={`${className}`}>
@@ -649,7 +620,7 @@ export const VerticalModernTemplate: React.FC<IDCardTemplateProps> = ({ member, 
         style={{ 
           width: '250px', 
           height: '400px',
-          fontFamily: `'${template.fontFamily}', 'Inter', sans-serif`
+          fontFamily: `'${template.fontFamily}', 'Inter', 'Noto Sans Tamil', sans-serif`
         }}
       >
         {/* Background Pattern */}

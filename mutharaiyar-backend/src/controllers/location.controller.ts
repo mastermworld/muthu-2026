@@ -7,7 +7,8 @@ import {
   getTaluksByDistrict,
   getVillagesByTaluk,
   searchLocations,
-  getLocationHierarchy
+  getLocationHierarchy,
+  translateLocation
 } from '../services/enhanced-location.service';
 import logger from '../utils/logger';
 
@@ -198,4 +199,29 @@ export const getHierarchy = asyncHandler(async (req: Request, res: Response): Pr
     logger.error('Error fetching location hierarchy:', error);
     res.status(500).json({ message: 'Failed to fetch location hierarchy' });
   }
-}); 
+});
+
+/**
+ * @desc    Resolve stored location slugs to English and Tamil display names
+ * @route   GET /api/locations/translate?country=&state=&district=&taluk=&village=
+ * @access  Public
+ */
+export const getLocationNames = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  try {
+    const param = (k: string) => {
+      const v = req.query[k];
+      return typeof v === 'string' && v.length <= 150 ? v : undefined;
+    };
+    const names = await translateLocation({
+      country: param('country'),
+      state: param('state'),
+      district: param('district'),
+      taluk: param('taluk'),
+      village: param('village'),
+    });
+    res.status(200).json({ message: 'Location names resolved successfully', data: names });
+  } catch (error) {
+    logger.error('Error translating location:', error);
+    res.status(500).json({ message: 'Failed to translate location' });
+  }
+});
